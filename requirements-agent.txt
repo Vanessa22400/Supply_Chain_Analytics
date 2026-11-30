@@ -1,0 +1,11 @@
+# Recorded versions from the Supply Chain AI Agent Colab environment.
+# Install in a compatible Python environment; dependency resolution not independently tested.
+langchain==1.4.8
+langchain-google-genai==4.5.3
+langchain-core==1.8.5
+langgraph==1.2.19
+langsmith==0.14.17
+pulp[cbc]==4.2.0
+pandas==2.2.3
+numpy==2.4.6
+matplotlib==3.10.0
