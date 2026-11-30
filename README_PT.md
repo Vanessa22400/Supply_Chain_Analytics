@@ -1,14 +1,13 @@
+# Supply Chain Analytics: Previsão de Demanda, Otimização de Estoques e Agentic AI
 
-# Supply Chain Analytics: Previsão de Demanda, Otimização de Estoques e Pesquisa Operacional
-
-*Um estudo de caso de análise de negócios que combina previsão de demanda, otimização matemática e análise de riscos para apoiar decisões de estoque no varejo.*
+*Um estudo de caso de varejo que combina previsão de demanda, pesquisa operacional e agentes de IA para apoiar decisões de estoque.*
 
 **Autora:** Vanessa Donato  
 **Dados:** 180.519 linhas de pedidos · 53 colunas originais  
-**Ferramentas:** Python · Google Colab · Pandas · NumPy · Statsmodels · PuLP · MLflow · Matplotlib · Seaborn  
-**Métodos:** Análise Exploratória de Dados (EDA) · Previsão de Demanda · Validação Walk-Forward · Programação Linear Inteira · Simulação de Monte Carlo · Segmentação RFM · Análise de Rentabilidade · Avaliação de Respostas de LLMs
+**Ferramentas:** Python · Google Colab · Pandas · NumPy · Statsmodels · PuLP · MLflow · Matplotlib · Seaborn · LangChain · LangGraph · Gemini API · LangSmith  
+**Métodos:** Análise Exploratória de Dados (EDA) · Previsão de Demanda · Validação Walk-Forward · Programação Linear Inteira · Simulação de Monte Carlo · Segmentação RFM · Análise de Rentabilidade · Avaliação de Respostas de LLMs · Tool Calling · Orquestração de Agentes · What-if Analysis · Agent Evaluation · LLM Observability
 
-📓 **[Implementação Técnica Completa: Disponível Mediante Solicitação](notebook/NOTEBOOK_ACCESS.md)**  
+**[Notebook do Agente de IA](notebooks/supply_chain_ai_agent.ipynb)** · **[Análise Original: Disponível Mediante Solicitação](notebooks/NOTEBOOK_ACCESS.md)**  
 🌐 **[English version](README.md)**
 
 ---
@@ -23,6 +22,8 @@
 | Risco de demanda | **91,3%** | Percentual de cenários de Monte Carlo com pelo menos uma falta de estoque |
 | Retenção de clientes | **77,1% da receita** | Participação dos segmentos Champions e At-Risk High Value na receita de pedidos concluídos |
 | Perdas de rentabilidade | **US$ 1,26 milhão em perdas brutas** | Lucro negativo em **18,6%** das linhas de pedidos concluídos |
+| Agentic AI | **4 ferramentas analíticas** | Consulta em linguagem natural a previsões, estoques, otimização e simulação de risco |
+| Avaliação do agente | **5/5 testes aprovados** | Em cada verificação automatizada: seleção de ferramentas, parâmetros e tratamento da execução |
 
 *Importante: os volumes de estoque, custos de reposição, economias e cenários de risco são simulados. Os resultados de clientes e rentabilidade são observações dos dados históricos. O desempenho do método de previsão selecionado foi avaliado no mesmo período de 20 semanas usado para escolher os modelos; portanto, a acurácia apresentada pode ser otimista.*
 
@@ -33,6 +34,8 @@
 Operações de varejo precisam equilibrar demanda, disponibilidade de produtos, custos de transporte e decisões de reposição entre diferentes mercados. Comprar mais estoque pode resolver faltas locais, mas também gerar custos desnecessários quando outras regiões possuem produtos excedentes.
 
 Com base em registros históricos de transações de varejo, o projeto investiga como métodos analíticos podem apoiar essas decisões. **A otimização de estoques é o problema central**, enquanto retenção de clientes e rentabilidade são abordadas como desafios complementares.
+
+O agente de IA amplia o fluxo de planejamento de estoques ao permitir consultas em linguagem natural e análise dinâmica de cenários com os modelos analíticos existentes.
 
 ### Três Perguntas de Negócio
 
@@ -67,6 +70,8 @@ Preparação e validação dos dados
     → Simulação de Monte Carlo e análise de risco
     → Segmentação RFM e análise de rentabilidade
     → Recomendações de negócio e entregáveis reutilizáveis
+    → Agente de IA: Tool Calling, LangGraph, análise de cenários e avaliação
+    → Rastreamento de execuções com LangSmith
 ```
 
 ---
@@ -190,11 +195,83 @@ Faixas de desconto mais elevadas apresentaram taxas ligeiramente maiores de lucr
 
 ---
 
+## 7. Agente de IA para Apoio à Decisão
+
+Os modelos de previsão, otimização de estoques e análise de risco do projeto original foram integrados a um **agente de IA funcional com LangChain, LangGraph e a API do Gemini (gemini-3.1-flash-lite)**. O usuário pode formular perguntas em linguagem natural e avaliar cenários alternativos de reposição sem modificar manualmente o código analítico.
+
+[Explore o notebook do agente de IA](notebooks/supply_chain_ai_agent.ipynb).
+
+### Arquitetura do Agente e Tool Calling
+
+```text
+Pergunta de negócio
+    → LLM (Gemini API + LangChain)
+    → Roteamento condicional (LangGraph)
+        → Ferramentas analíticas (Python)
+        → Retorno dos resultados estruturados ao LLM
+        → Repetição se outras ferramentas forem necessárias
+    → Resposta fundamentada nos dados
+
+LangSmith: rastreamento das execuções e análise de latência
+```
+
+O LangGraph gerencia o estado das mensagens, os nós e o roteamento condicional. O LLM seleciona as ferramentas e seus parâmetros, enquanto os cálculos numéricos permanecem no Python.
+
+| Ferramenta analítica | Funcionalidade |
+|---|---|
+| `get_demand_forecast` | Consultar previsões por produto e alocações regionais de demanda |
+| `get_inventory_status` | Calcular faltas e excedentes de estoque simulados |
+| `optimize_replenishment` | Reexecutar o modelo PuLP sob diferentes hipóteses de demanda |
+| `assess_inventory_risk` | Reotimizar a reposição e simular incertezas com Monte Carlo |
+
+### Análise Dinâmica de Cenários (What-if Analysis)
+
+Um aumento hipotético de 15% na demanda da Europa Ocidental foi avaliado mantendo constantes os estoques iniciais, os custos de compra e as rotas de transferência permitidas. Os resultados abaixo abrangem **as quatro regiões do planejamento**, e não apenas a Europa Ocidental.
+
+| Indicador | Cenário base | Europa Ocidental +15% |
+|---|---:|---:|
+| Demanda (unidades) | 818 | 858 |
+| Transferências (unidades) | 120 | 120 |
+| Compras (unidades) | 65 | 105 |
+| Custo de reposição apenas por compras | US$ 6.538,60 | US$ 7.954,30 |
+| Custo otimizado de reposição | US$ 3.253,50 | US$ 4.669,20 |
+| Economia potencial frente a apenas compras | 50,24% | 41,30% |
+| Simulações com falta de estoque | 91,3% | 91,3% |
+| Falta média (unidades) | 27,35 | 28,70 |
+| Custo emergencial médio | US$ 1.252,91 | US$ 1.315,90 |
+| Exposição média ao custo total | US$ 4.506,41 | US$ 5.985,10 |
+
+O custo otimizado aumentou **43,51%**, enquanto a economia potencial permaneceu em US$ 3.285,10. Como as transferências disponíveis já eram totalmente utilizadas no cenário base, as 40 unidades adicionais exigiram novas compras. A frequência de faltas nas simulações permaneceu constante, mas a severidade aumentou.
+
+### Avaliação do Agente (Agent Evaluation)
+
+Cinco testes independentes abrangeram consulta de previsões, diagnóstico de estoques, otimização dinâmica, análise com múltiplas ferramentas e uma solicitação de dados reais de estoque fora do escopo. A avaliação automatizada comparou as chamadas e os parâmetros com referências predefinidas e verificou o tratamento esperado dos resultados ou erros.
+
+- **5/5 testes aprovados** em cada um dos três indicadores automatizados: seleção de ferramentas, precisão dos parâmetros e tratamento da execução.
+- A avaliação qualitativa assistida por IA atribuiu **4,6/5** à precisão e à fundamentação nos dados, 5,0/5 à clareza, 4,5/5 ao reconhecimento de limitações e 4,0/5 à aplicabilidade (um caso aplicável).
+- No teste com múltiplas ferramentas, o agente apresentou o custo total de reposição como custo exclusivo de compras e não comunicou claramente o escopo geográfico agregado. Esses resultados distinguem a execução analítica correta da interpretação correta.
+
+![Resultados da avaliação do agente](images/ai_agent/agent_evaluation_results.png)
+
+*Indicadores automatizados de execução e notas qualitativas assistidas por IA. A avaliação de cinco casos é exploratória; as notas se referem às respostas preservadas, não a novas gerações.*
+
+### Observabilidade de LLMs com LangSmith
+
+O LangSmith registrou a execução do agente, incluindo chamadas ao LLM, parâmetros, resultados das ferramentas e latência. Em um cenário rastreado com múltiplas ferramentas, a execução total levou **16,01 segundos**. As ferramentas de otimização e risco levaram 0,06 e 0,11 segundo, respectivamente, enquanto a geração da resposta final levou 15,11 segundos.
+
+![Rastreamento da execução no LangSmith](images/ai_agent/langsmith_execution_trace.png)
+
+*Registro real da execução, mostrando a orquestração do agente, chamadas ao LLM, ferramentas analíticas, parâmetros e latência. Os tempos correspondem a uma única execução, não a um benchmark sistemático.*
+
+O agente é uma POC experimental de apoio à decisão. Não acessa sistemas de estoque em tempo real nem executa transações operacionais.
+
+---
+
 ## Panorama dos Resultados do Projeto
 
 ![Painel de Resultados do Projeto](images/project_results_dashboard.png)
 
-*Síntese visual da precisão das previsões, economia potencial de reposição, redistribuição de estoques, incerteza da demanda, concentração de receita entre clientes e perdas de rentabilidade observadas.*
+*Síntese visual dos resultados analíticos originais: precisão das previsões, economia potencial de reposição, redistribuição de estoques, incerteza da demanda, concentração de receita entre clientes e perdas de rentabilidade observadas.*
 
 ---
 
@@ -235,6 +312,7 @@ Consulte o [Caso de Avaliação de LLMs](llm_evaluation/llm_evaluation_case.md) 
 - **Simulação de risco:** As estimativas de Monte Carlo dependem de uma amostra limitada de erros de previsão e de premissas operacionais simplificadas.
 - **Clientes e rentabilidade:** Os segmentos RFM não comprovam abandono, e os padrões de lucro não estabelecem causas ou economias recuperáveis.
 - **Implementação:** A POC e os registros do MLflow demonstram organização e reprodutibilidade dos experimentos, não um pipeline implantado em produção.
+- **Avaliação do agente:** Cinco casos de teste, notas qualitativas assistidas por IA e uma execução rastreada não estabelecem confiabilidade em produção. As respostas do LLM podem variar e precisam ser reavaliadas.
 
 ## Próximos Passos
 
@@ -242,49 +320,65 @@ Consulte o [Caso de Avaliação de LLMs](llm_evaluation/llm_evaluation_case.md) 
 - Validar os modelos em um período independente e avaliar previsões por produto e região.
 - Comparar reposição otimizada, políticas de estoque de segurança e compras emergenciais sob cenários de risco consistentes.
 - Testar iniciativas de retenção e investigar em maior detalhe os fatores associados à rentabilidade por produto.
+- Ampliar a avaliação do agente e aprimorar a interpretação financeira e a validação do escopo geográfico.
 
 ---
 
 ## Estrutura do Repositório
 
 ```text
-supply-chain-analytics/
+Supply_Chain_Analytics/
 ├── README.md
 ├── README_PT.md
-├── notebook/
-│   └── NOTEBOOK_ACCESS.md
+├── notebooks/
+│   ├── NOTEBOOK_ACCESS.md
+│   └── supply_chain_ai_agent.ipynb
 ├── images/
 │   ├── business_problem_overview.png
 │   ├── weekly_product_demand.png
 │   ├── actual_vs_forecast.png
 │   ├── rfm_segments.png
-│   └── project_results_dashboard.png
+│   ├── project_results_dashboard.png
+│   └── ai_agent/
+│       ├── agent_evaluation_results.png
+│       └── langsmith_execution_trace.png
 ├── outputs/
 │   ├── mlflow_forecast_results.csv
-│   └── inventory_poc/
-│       ├── inventory_scenario.csv
-│       ├── purchase_costs.csv
-│       ├── transfer_routes.csv
-│       ├── transfer_plan.csv
-│       ├── purchase_plan.csv
-│       └── cost_summary.csv
+│   ├── inventory_poc/
+│   │   ├── inventory_scenario.csv
+│   │   ├── purchase_costs.csv
+│   │   ├── transfer_routes.csv
+│   │   ├── transfer_plan.csv
+│   │   ├── purchase_plan.csv
+│   │   └── cost_summary.csv
+│   └── ai_agent/
+│       ├── final_demand.csv
+│       ├── regional_forecast.csv
+│       └── relative_errors.csv
 ├── llm_evaluation/
 │   └── llm_evaluation_case.md
-└── requirements.txt
+├── requirements.txt
+└── requirements-agent.txt
 ```
 
-## Acesso à Implementação Técnica
+## Acesso e Reprodução
 
-A análise foi desenvolvida em **Google Colab**. O notebook completo e os detalhes de implementação estão disponíveis mediante solicitação para fins de recrutamento e avaliação profissional.
+**Análise original:** Desenvolvida em Google Colab com a base DataCo Smart Supply Chain. O notebook completo está disponível mediante solicitação para avaliação profissional. Consulte [NOTEBOOK_ACCESS.md](notebooks/NOTEBOOK_ACCESS.md) ou entre em contato pelo [LinkedIn](https://www.linkedin.com/in/vanessadonato/). As dependências estão em `requirements.txt`, e os CSVs da POC e o resumo dos experimentos MLflow estão disponíveis como entregáveis de referência.
 
-Para solicitar acesso, consulte o arquivo [NOTEBOOK_ACCESS.md](notebook/NOTEBOOK_ACCESS.md) ou entre em contato pelo [LinkedIn](https://www.linkedin.com/in/vanessadonato/).
+**Extensão do agente de IA:** Abra [supply_chain_ai_agent.ipynb](notebooks/supply_chain_ai_agent.ipynb) no Google Colab. A extensão utiliza nove CSVs analíticos exportados, distribuídos entre `outputs/inventory_poc/` e `outputs/ai_agent/`, sem necessidade de reexecutar a base original ou os modelos de previsão.
 
-Os CSVs da POC e o resumo de experimentos MLflow permanecem disponíveis no repositório como entregáveis de referência. A execução integral do notebook depende dos arquivos de entrada e da configuração do ambiente.
+1. Utilize as dependências de `requirements-agent.txt` como referência do ambiente registrado para o agente. Instale-as em um ambiente Python compatível, se necessário.
+2. Confirme que a célula de importação aponta para as duas pastas de resultados do repositório ou para suas cópias locais/no Drive.
+3. Crie uma chave de API do Gemini e cadastre-a em Secrets no Colab como `GOOGLE_API_KEY`, ativando o acesso ao notebook.
+4. Para observabilidade opcional, registre um agente no LangSmith (ID `supply-chain-ai-agent`, ambiente `local`, ou adapte esses valores), cadastre `LANGSMITH_API_KEY` nos Secrets e utilize o endpoint correspondente à sua conta. Pule a seção do LangSmith se não precisar do rastreamento.
+5. Execute as células em ordem. O acesso às APIs, a disponibilidade dos modelos e os limites de utilização dependem da conta do usuário. Os outputs e as notas qualitativas preservados documentam os testes realizados; novas respostas exigem nova avaliação.
+
+Nunca publique chaves de API nem as inclua diretamente no código.
 
 ---
 
 ## Conclusão
 
-O projeto combina previsão de demanda, otimização, simulação, segmentação de clientes e análise financeira para conectar resultados analíticos a decisões de negócio. A POC de estoques demonstra **economia potencial sob um cenário simulado claramente definido**, enquanto as análises históricas de clientes e rentabilidade identificam outras oportunidades de investigação.
+O projeto conecta previsão de demanda, otimização matemática, simulação de riscos, segmentação de clientes e análise de rentabilidade a decisões de negócio. O agente de IA amplia essa base analítica por meio da execução dinâmica de ferramentas e da análise de cenários em linguagem natural.
 
-Além dos resultados analíticos, o rastreamento de experimentos com MLflow, os arquivos reutilizáveis da otimização e a avaliação estruturada de respostas de LLMs mostram aplicações práticas de documentação, transparência e reprodutibilidade em projetos de dados.
+O rastreamento de experimentos com MLflow, os resultados analíticos reutilizáveis, a avaliação estruturada do agente e a observabilidade com LangSmith demonstram aplicações práticas de transparência e reprodutibilidade. Os resultados identificam oportunidades potenciais sob premissas explícitas, não economias operacionais realizadas ou desempenho validado em produção.
