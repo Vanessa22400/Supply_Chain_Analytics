@@ -1,13 +1,13 @@
-# Supply Chain Analytics: Demand Forecasting, Inventory Optimization & Operational Research
+# Supply Chain Analytics: Demand Forecasting, Inventory Optimization & Agentic AI
 
-*An end-to-end business analytics case study combining demand forecasting, mathematical optimization, and risk analysis to support retail inventory decisions.*
+*An end-to-end retail analytics case study combining demand forecasting, operations research and Agentic AI for inventory decision support.*
 
 **Author:** Vanessa Donato  
 **Data:** 180,519 order lines · 53 original columns  
-**Tools:** Python · Google Colab · Pandas · NumPy · Statsmodels · PuLP · MLflow · Matplotlib · Seaborn  
-**Methods:** EDA · Demand Forecasting · Walk-Forward Validation · Integer Linear Programming · Monte Carlo Simulation · RFM Segmentation · Profitability Analysis · LLM Response Evaluation
+**Tools:** Python · Google Colab · Pandas · NumPy · Statsmodels · PuLP · MLflow · Matplotlib · Seaborn · LangChain · LangGraph · Gemini API · LangSmith  
+**Methods:** EDA · Demand Forecasting · Walk-Forward Validation · Integer Linear Programming · Monte Carlo Simulation · RFM Segmentation · Profitability Analysis · LLM Response Evaluation · Tool Calling · Agent Orchestration · Dynamic What-if Analysis · Agent Evaluation · LLM Observability
 
-**[Full Technical Implementation: Available Upon Request](notebook/NOTEBOOK_ACCESS.md)**  
+**[AI Agent Notebook](notebooks/supply_chain_ai_agent.ipynb)** · **[Original Analysis: Available Upon Request](notebooks/NOTEBOOK_ACCESS.md)**  
 🇧🇷 **[Leia este projeto em português](README_PT.md)**
 
 ---
@@ -22,6 +22,8 @@
 | Demand Risk | **91.3%** | Share of Monte Carlo scenarios with at least one shortage |
 | Customer Retention | **77.1% of revenue** | Revenue contributed by Champions and At-Risk High Value customers |
 | Financial Leakage | **$1.26M in gross losses** | Negative profit across **18.6%** of completed-order lines |
+| Agentic AI | **4 analytical tools** | Natural language access to forecasts, stock balances, optimization and risk simulation |
+| Agent Evaluation | **5/5 tests passed** | Each automated check: tool selection, parameters and execution handling |
 
 *Important: Inventory quantities, replenishment costs, savings, and risk scenarios are simulated. Customer and profitability findings describe historical transactions. The selected forecasting approach was assessed on the same 20-week period used for model selection, so its reported accuracy may be optimistic.*
 
@@ -32,6 +34,8 @@
 Retail supply chains must balance demand, product availability, transportation costs, and replenishment decisions across markets. Purchasing more inventory can solve local shortages, but it may also create unnecessary costs when other locations hold excess stock.
 
 Using the DataCo Smart Supply Chain dataset, this project examines how analytical methods can support these decisions. **Inventory optimization is the main business problem**; customer retention and profitability are complementary areas of investigation.
+
+The AI agent extends the inventory planning workflow by enabling natural language queries and dynamic scenario analysis using the existing analytical models.
 
 ### Three Business Questions
 
@@ -66,6 +70,8 @@ Data preparation and validation
     → Monte Carlo risk analysis
     → RFM customer segmentation and profitability analysis
     → Business recommendations and reusable outputs
+    → AI agent: Tool Calling, LangGraph, scenario analysis and evaluation
+    → LangSmith execution tracing
 ```
 
 ---
@@ -189,11 +195,83 @@ Higher discount bands were associated with slightly higher negative-profit rates
 
 ---
 
+## 7. AI-Powered Decision Support Agent
+
+The original forecasting, inventory optimization and risk models were extended into a functional **AI agent using LangChain, LangGraph and the Gemini API (gemini-3.1-flash-lite)**. Business users can ask questions in natural language and evaluate alternative replenishment scenarios without manually changing the analytical code.
+
+[Explore the AI agent notebook](notebooks/supply_chain_ai_agent.ipynb).
+
+### Agent Architecture and Tool Calling
+
+```text
+Business question
+    → LLM (Gemini API + LangChain)
+    → Conditional routing (LangGraph)
+        → Analytical tools (Python)
+        → Return structured results to the LLM
+        → Repeat if additional tools are needed
+    → Grounded business response
+
+LangSmith: execution tracing and latency analysis
+```
+
+LangGraph manages message state, nodes and conditional routing. The LLM selects tools and their parameters, while numerical calculations remain in Python.
+
+| Analytical tool | Capability |
+|---|---|
+| `get_demand_forecast` | Retrieve product forecasts and regional demand allocations |
+| `get_inventory_status` | Calculate simulated shortages and surpluses |
+| `optimize_replenishment` | Re-execute the PuLP model under alternative demand assumptions |
+| `assess_inventory_risk` | Reoptimize replenishment and simulate demand uncertainty using Monte Carlo |
+
+### Dynamic What-if Analysis
+
+A hypothetical 15% increase in demand in Western Europe was evaluated while holding initial inventory, purchase costs and eligible transfer routes constant. The results below cover **all four planning regions**, not Western Europe alone.
+
+| Indicator | Baseline | Western Europe +15% |
+|---|---:|---:|
+| Demand (units) | 818 | 858 |
+| Transfers (units) | 120 | 120 |
+| Purchases (units) | 65 | 105 |
+| Purchasing-only cost | $6,538.60 | $7,954.30 |
+| Optimized replenishment cost | $3,253.50 | $4,669.20 |
+| Potential savings vs. purchasing only | 50.24% | 41.30% |
+| Simulations with shortages | 91.3% | 91.3% |
+| Average shortage (units) | 27.35 | 28.70 |
+| Average emergency purchasing cost | $1,252.91 | $1,315.90 |
+| Average total cost exposure | $4,506.41 | $5,985.10 |
+
+The optimized cost increased by **43.51%**, while potential savings remained at $3,285.10. Available transfers were already fully utilized in the baseline, so the additional 40 units required new purchases. Shortage frequency remained unchanged in the simulations, but shortage severity increased.
+
+### Agent Evaluation
+
+Five independent test cases covered forecast retrieval, inventory diagnosis, dynamic optimization, multi-tool analysis and an out-of-scope request for actual warehouse stock. Automated checks compared tool calls and parameters with reference calls and verified expected result or error handling.
+
+- **5/5 test cases passed** each of the three automated checks: tool selection, parameter accuracy and execution handling.
+- The AI-assisted qualitative assessment scored accuracy and groundedness at **4.6/5** each, clarity at 5.0/5, limitations at 4.5/5 and actionability at 4.0/5 (one applicable case).
+- The multi-tool response incorrectly labeled total replenishment cost as purchasing cost and did not clearly communicate the aggregate geographical scope. These findings distinguish correct analytical execution from correct interpretation.
+
+![Agent evaluation results](images/ai_agent/agent_evaluation_results.png)
+
+*Automated execution checks and AI-assisted response quality scores. The five-case evaluation is exploratory; scores apply to the preserved responses, not to future generations.*
+
+### LLM Observability with LangSmith
+
+LangSmith captured the agent's execution, including LLM calls, tool parameters, outputs and latency. In one traced multi-tool scenario, total execution took **16.01 seconds**. The optimization and risk tools took 0.06 and 0.11 seconds, respectively, while final response generation took 15.11 seconds.
+
+![LangSmith execution trace](images/ai_agent/langsmith_execution_trace.png)
+
+*Actual execution trace showing agent orchestration, LLM calls, analytical tool execution, scenario parameters and latency. Timings describe a single execution rather than a systematic benchmark.*
+
+The agent is an experimental decision-support POC. It does not access live warehouse systems or execute operational transactions.
+
+---
+
 ## Project Results Overview
 
 ![Project Results Dashboard](images/project_results_dashboard.png)
 
-*Executive visual summary of forecast accuracy, simulated replenishment savings, inventory redistribution, demand uncertainty, customer revenue concentration, and observed profitability losses.*
+*Executive visual summary of the original analytical results: forecast accuracy, simulated replenishment savings, inventory redistribution, demand uncertainty, customer revenue concentration, and observed profitability losses.*
 
 ---
 
@@ -232,6 +310,7 @@ See [LLM Evaluation Case](llm_evaluation/llm_evaluation_case.md) for the prompt,
 - **Risk simulation:** Monte Carlo estimates depend on a limited history of forecasting errors and simplified operational assumptions.
 - **Customer and financial analysis:** RFM segments do not establish churn, and profitability patterns do not establish causal drivers or recoverable savings.
 - **Implementation:** The POC and MLflow logs demonstrate reproducibility and experiment organization, not a deployed production pipeline.
+- **Agent evaluation:** Five test cases, AI-assisted qualitative scoring and one traced execution do not establish production reliability. LLM responses may vary and require renewed evaluation.
 
 ## Next Steps
 
@@ -239,47 +318,65 @@ See [LLM Evaluation Case](llm_evaluation/llm_evaluation_case.md) for the prompt,
 - Validate forecasts on an independent period and assess product-region forecasting performance.
 - Compare optimized replenishment, safety-stock policies, and emergency purchasing under consistent risk scenarios.
 - Test customer retention initiatives and investigate product-level profitability drivers.
+- Expand agent evaluation and improve financial interpretation and geographical scope validation.
 
 ---
 
 ## Repository Structure
 
 ```text
-supply-chain-analytics/
+Supply_Chain_Analytics/
 ├── README.md
-├── notebook/
-│   └── supply_chain_analysis.ipynb
+├── README_PT.md
+├── notebooks/
+│   ├── NOTEBOOK_ACCESS.md
+│   └── supply_chain_ai_agent.ipynb
 ├── images/
 │   ├── business_problem_overview.png
 │   ├── weekly_product_demand.png
 │   ├── actual_vs_forecast.png
 │   ├── rfm_segments.png
-│   └── project_results_dashboard.png
+│   ├── project_results_dashboard.png
+│   └── ai_agent/
+│       ├── agent_evaluation_results.png
+│       └── langsmith_execution_trace.png
 ├── outputs/
 │   ├── mlflow_forecast_results.csv
-│   └── inventory_poc/
-│       ├── inventory_scenario.csv
-│       ├── purchase_costs.csv
-│       ├── transfer_routes.csv
-│       ├── transfer_plan.csv
-│       ├── purchase_plan.csv
-│       └── cost_summary.csv
+│   ├── inventory_poc/
+│   │   ├── inventory_scenario.csv
+│   │   ├── purchase_costs.csv
+│   │   ├── transfer_routes.csv
+│   │   ├── transfer_plan.csv
+│   │   ├── purchase_plan.csv
+│   │   └── cost_summary.csv
+│   └── ai_agent/
+│       ├── final_demand.csv
+│       ├── regional_forecast.csv
+│       └── relative_errors.csv
 ├── llm_evaluation/
 │   └── llm_evaluation_case.md
-└── requirements.txt
+├── requirements.txt
+└── requirements-agent.txt
 ```
 
-## Reproducing the Analysis
+## Access and Reproduction
 
-The main analysis was developed in **Google Colab**. To run the notebook, obtain the DataCo Smart Supply Chain dataset from Kaggle, install the dependencies listed in `requirements.txt`, and update the dataset path (`file_path`) to match your environment. Execute the notebook from top to bottom.
+**Original analysis:** Developed in Google Colab using the DataCo Smart Supply Chain dataset. The full notebook is available upon request for professional evaluation; see [NOTEBOOK_ACCESS.md](notebooks/NOTEBOOK_ACCESS.md). Its dependencies are listed in `requirements.txt`. The inventory POC CSVs and MLflow experiment summary are available as reference deliverables.
 
-The inventory POC outputs and the MLflow experiment summary are included as reference deliverables. Some steps currently save files to Google Drive and may require adapting the output directories outside Colab.
+**AI agent extension:** Open [supply_chain_ai_agent.ipynb](notebooks/supply_chain_ai_agent.ipynb) in Google Colab. It uses nine exported analytical CSVs from `outputs/inventory_poc/` and `outputs/ai_agent/`, so the original dataset and forecasting notebook do not need to be rerun.
+
+1. Use the dependencies in `requirements-agent.txt` as a reference for the recorded agent environment. Install them in a compatible Python environment if needed.
+2. Ensure the data-loading cell points to the two repository output folders or their local/Drive copies.
+3. Create a Gemini API key and add it to Colab Secrets as `GOOGLE_API_KEY`, enabling notebook access.
+4. For optional observability, register an agent in LangSmith (ID `supply-chain-ai-agent`, environment `local`, or adapt these values), add `LANGSMITH_API_KEY` to Colab Secrets, and use the appropriate API endpoint for your account. Skip the LangSmith section if tracing is not required.
+5. Execute the notebook in order. API access, model availability and usage limits depend on the user's account. Preserved outputs and qualitative scores document the recorded tests; re-executed responses require renewed assessment.
+
+Never publish API keys or include them directly in the notebook.
 
 ---
 
 ## Conclusion
 
-The project combines forecasting, optimization, simulation, customer segmentation, and financial analysis to connect analytical findings with business decisions. The inventory POC demonstrates **potential cost savings under a clearly defined simulated scenario**, while the historical customer and profitability analyses identify additional areas for investigation.
+The project connects forecasting, mathematical optimization, risk simulation, customer segmentation and profitability analysis to business decisions. The AI agent extends this analytical foundation through dynamic tool execution and natural language scenario analysis.
 
-Beyond the analytical results, MLflow tracking, reusable optimization outputs, and structured LLM response evaluation provide practical examples of transparent and reproducible analytical work.
-
+MLflow experiment tracking, reusable analytical outputs, structured agent evaluation and LangSmith observability illustrate practical approaches to transparency and reproducibility. The results identify potential opportunities under explicit assumptions, rather than realized operational savings or production-level agent performance.
